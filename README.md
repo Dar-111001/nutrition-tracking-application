@@ -2,10 +2,13 @@
 
 A personal nutrition tracking app built with React + Vite, backed by a self-hosted PocketBase database. Track daily calories against a calorie goal, see suggested macros, and manage a personal food library. It runs locally with one `docker compose up`, and the same images deploy to AWS, Google Cloud or Azure with the Terraform in `infrastructure/`.
 
-**Jump to:** [Run it locally](#running-locally-with-docker) · [Deploy to AWS](#deploying-to-aws-ecs-fargate) · [Deploy to Google Cloud](#deploying-to-google-cloud-cloud-run) · [Deploy to Azure](#deploying-to-azure-container-apps)
+![The Daily Journal: calories against the goal, with suggested macros](docs/screenshots/daily.webp)
+
+**Jump to:** [Screenshots](#screenshots) · [Run it locally](#running-locally-with-docker) · [Deploy to AWS](#deploying-to-aws-ecs-fargate) · [Deploy to Google Cloud](#deploying-to-google-cloud-cloud-run) · [Deploy to Azure](#deploying-to-azure-container-apps)
 
 ## Contents
 
+- [Screenshots](#screenshots)
 - [Features](#features)
 - [Architecture](#architecture)
 - [The food library](#the-food-library)
@@ -20,6 +23,48 @@ A personal nutrition tracking app built with React + Vite, backed by a self-host
   - [AWS (ECS Fargate)](#deploying-to-aws-ecs-fargate)
   - [Google Cloud (Cloud Run)](#deploying-to-google-cloud-cloud-run)
   - [Azure (Container Apps)](#deploying-to-azure-container-apps)
+
+---
+
+## Screenshots
+
+All screenshots show the app as it runs from `docker compose up`, with a month of demo meals logged. The app ships in English, Spanish and Hebrew (right to left); these show English.
+
+### Sign in
+
+The login screen, with the scroll-reactive 3D scene built with `three` and `@react-three/fiber`. The app login comes from environment variables, and public sign-up is off.
+
+![Sign-in screen with a 3D scene on the left and the login form on the right](docs/screenshots/login.webp)
+
+### Daily Journal
+
+The screenshot at the top of this page is the Daily Journal: today's calories against the daily goal, with protein, carbs and fat shown as a suggested split in portions. Further down the same page, each logged meal shows its grams, portions and calories:
+
+![List of today's meals with protein, carbs and fat for each](docs/screenshots/meals.webp)
+
+### Quick Add
+
+Pick a food from the library, type the grams, and the dialog works out the calories and portions before you add it.
+
+![Quick Add dialog with Almonds selected, 30 g, and the portion summary](docs/screenshots/quick-add.webp)
+
+### Monthly Tracker
+
+The last 30 days at a glance. A day is green when its calories land within 10% of the goal.
+
+![Monthly Tracker with on-goal and off-goal day counts and a calendar of days](docs/screenshots/monthly.webp)
+
+### Food Library
+
+109 built-in foods named in three languages, plus your own. Search in any language, filter by category, or upload a CSV.
+
+![Food Library grouped by category with search and category filters](docs/screenshots/library.webp)
+
+### On a phone
+
+<img src="docs/screenshots/mobile-login.webp" alt="Sign-in screen on a phone" width="300">
+
+To retake these after a UI change, run the app, log a few meals, and save new images to `docs/screenshots/` with the same file names.
 
 ---
 
@@ -207,6 +252,7 @@ All routes except login and the health checks need `Authorization: Bearer <token
 ├── Dockerfile.pocketbase         # PocketBase container with auto-setup
 ├── seed/                         # The built-in foods (foods.json, foods-v2.json) and the SQL check that they loaded
 ├── sample_data/                  # Example CSV for the food library upload
+├── docs/screenshots/             # Images used in this README
 ├── pb_setup.sh                   # Creates admin, collections, app login, built-in foods (idempotent)
 ├── docker-compose.yml            # Runs app + api + pocketbase together
 └── .env.example                  # Template for the credentials
