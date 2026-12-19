@@ -260,17 +260,47 @@ variable "food_search_timeout_ms" {
 }
 
 # -----------------------------------------------------------------------------
-# Load balancer
+# Frontend and load balancer
 # -----------------------------------------------------------------------------
 
-variable "certificate_arn" {
-  description = "ARN of an ACM certificate. When set, the load balancer serves HTTPS on 443 and redirects HTTP to it."
+variable "use_cloudfront" {
+  description = "Serve the React build from a private S3 bucket through CloudFront, and send only /api/* and /_/* to the load balancer (which then accepts traffic from CloudFront only). false makes the load balancer the public entry point and nginx serves everything, like before."
+  type        = bool
+  default     = true
+}
+
+variable "domain_names" {
+  description = "Custom domain names for CloudFront, e.g. [\"nutrition.example.com\"]. Needs cloudfront_certificate_arn. Empty uses the free *.cloudfront.net address."
+  type        = list(string)
+  default     = []
+}
+
+variable "cloudfront_certificate_arn" {
+  description = "ACM certificate for domain_names. CloudFront only accepts certificates from us-east-1."
+  type        = string
+  default     = ""
+}
+
+variable "cloudfront_price_class" {
+  description = "PriceClass_100 (North America + Europe, cheapest), PriceClass_200 (adds Asia, Middle East incl. Israel, Africa) or PriceClass_All."
+  type        = string
+  default     = "PriceClass_100"
+}
+
+variable "alb_certificate_arn" {
+  description = "ARN of an ACM certificate in the stack's region. When set, the load balancer serves HTTPS on 443 and redirects HTTP to it."
+  type        = string
+  default     = ""
+}
+
+variable "alb_domain_name" {
+  description = "Domain name pointing at the load balancer that matches alb_certificate_arn. With CloudFront, it then reaches the load balancer over HTTPS on this name."
   type        = string
   default     = ""
 }
 
 variable "alb_ingress_cidr" {
-  description = "Who may reach the load balancer. 0.0.0.0/0 is the whole internet."
+  description = "Who may reach the load balancer when use_cloudfront is false. 0.0.0.0/0 is the whole internet. With CloudFront, only CloudFront can reach it."
   type        = string
   default     = "0.0.0.0/0"
 }
@@ -298,8 +328,20 @@ variable "efs_transition_to_ia" {
 }
 
 # -----------------------------------------------------------------------------
-# Monitoring
+# Monitoring and cost
 # -----------------------------------------------------------------------------
+
+variable "budget_limit_usd" {
+  description = "Monthly AWS budget in USD. An email goes out at 80% of actual and 100% of forecasted spend."
+  type        = number
+  default     = 10
+}
+
+variable "budget_alert_emails" {
+  description = "Who gets the budget alerts. Empty skips the budget."
+  type        = list(string)
+  default     = []
+}
 
 variable "enable_container_insights" {
   description = "Turn on CloudWatch Container Insights (detailed CPU, memory and network metrics; billed per metric)."

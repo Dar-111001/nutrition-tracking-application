@@ -159,14 +159,31 @@ pocketbase_admin_email = "<ADMIN_EMAIL>"
 # food_search_timeout_ms = "" # keep empty for default [8000]
 
 # -----------------------------------------------------------------------------
-# Load balancer
+# Frontend and load balancer
 # -----------------------------------------------------------------------------
 
-# ARN of an ACM certificate for your domain. When set, the app is served on
-# HTTPS and HTTP redirects to it. Request one for free in ACM (same region).
-# certificate_arn = "" # keep empty for default [HTTP only]
+# true: the React build is served from a private S3 bucket through CloudFront
+#   (free HTTPS on *.cloudfront.net, inside CloudFront's always-free monthly
+#   allowance), and only /api/* and /_/* reach the load balancer, which
+#   accepts traffic from CloudFront only. Upload the build after each apply:
+#   see `terraform output frontend_deploy_command`.
+# false: the load balancer is the public entry point and nginx serves everything.
+# use_cloudfront = "" # keep empty for default [true]
 
-# Who may open the app. Use your own IP, e.g. "203.0.113.7/32", to keep a demo private.
+# Your own domain on CloudFront. The certificate must be in us-east-1.
+# domain_names = "" # keep empty for default [[] = the *.cloudfront.net address]
+# cloudfront_certificate_arn = "" # keep empty for default [free CloudFront certificate]
+
+# Edge locations to use. PriceClass_200 adds Israel, the Middle East and Asia.
+# cloudfront_price_class = "" # keep empty for default [PriceClass_100]
+
+# HTTPS on the load balancer itself: an ACM certificate in the stack's region
+# and the domain that points at the load balancer. HTTP then redirects to it.
+# alb_certificate_arn = "" # keep empty for default [HTTP only]
+# alb_domain_name = "" # keep empty for default [the load balancer's own DNS name]
+
+# Who may open the app when use_cloudfront = false. Use your own IP, e.g.
+# "203.0.113.7/32", to keep a demo private.
 # alb_ingress_cidr = "" # keep empty for default [0.0.0.0/0]
 
 # Protect the load balancer from deletion (also blocks `terraform destroy`).
@@ -185,3 +202,12 @@ pocketbase_admin_email = "<ADMIN_EMAIL>"
 # Move files nobody read for this long to the cheaper Infrequent Access class.
 # Use "NONE" to keep everything in the Standard class.
 # efs_transition_to_ia = "" # keep empty for default [AFTER_30_DAYS]
+
+# -----------------------------------------------------------------------------
+# Cost guard
+# -----------------------------------------------------------------------------
+
+# A monthly AWS Budgets alert: an email at 80% of actual and 100% of
+# forecasted spend. Set your email to turn it on, e.g. ["you@example.com"].
+# budget_alert_emails = "" # keep empty for default [[] = no budget]
+# budget_limit_usd = "" # keep empty for default [10]

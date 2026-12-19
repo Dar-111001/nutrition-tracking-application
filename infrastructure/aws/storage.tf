@@ -26,14 +26,14 @@ module "efs" {
 
   # One mount target per zone, in the private subnets (reachable from the
   # public ones too, since they share the VPC)
-  mount_targets = { for i, az in local.azs : az => { subnet_id = module.vpc[0].private_subnets[i] } }
+  mount_targets = { for i, az in module.app.availability_zones : az => { subnet_id = module.app.private_subnet_ids[i] } }
 
   security_group_name   = "${local.name}-efs"
-  security_group_vpc_id = module.vpc[0].vpc_id
+  security_group_vpc_id = module.app.vpc_id
   security_group_ingress_rules = {
-    vpc = {
-      description = "NFS from inside the VPC"
-      cidr_ipv4   = module.vpc[0].vpc_cidr_block
+    tasks = {
+      description                  = "NFS from the ECS task"
+      referenced_security_group_id = module.app.task_security_group_id
     }
   }
 
