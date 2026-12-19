@@ -198,7 +198,7 @@ All routes except login and the health checks need `Authorization: Bearer <token
 │   └── healthcheck.sh            # Container health check command
 ├── infrastructure/
 │   ├── README.md                 # How to deploy with Terraform (plan/apply by hand only)
-│   ├── aws/                      # Terraform: ECS Fargate + ALB + EFS (+ state bootstrap)
+│   ├── aws/                      # Terraform: basic-application-module (CloudFront + S3, ECS Fargate + ALB) + EFS
 │   ├── gcp/                      # Terraform: Cloud Run + bucket/Filestore (+ state bootstrap)
 │   ├── azure/                    # Terraform: Container Apps + Azure Files (+ state bootstrap)
 │   └── ecs/task-definition.json  # Example Fargate task definition (fill in the <...>)
@@ -372,8 +372,11 @@ To ship a new version, push the images with a new tag, set `image_tag` in `terra
 
 What it creates:
 
+The stack is built on [basic-application-module](https://github.com/Dar-111001/basic-application-module), pinned to `v1.0.0`.
+
 - **Network:** a VPC (`10.0.0.0/16`) over two availability zones, with public and private subnets.
-- **Load balancer:** an Application Load Balancer, with HTTPS when you set `certificate_arn`.
+- **Frontend:** the React build in a private S3 bucket behind CloudFront (free HTTPS on `*.cloudfront.net`). CloudFront sends `/api/*` and `/_/*` to the load balancer, so everything stays on one domain. Set `use_cloudfront = false` to let nginx serve everything from the load balancer instead.
+- **Load balancer:** an Application Load Balancer that only accepts traffic from CloudFront, with HTTPS when you set `alb_certificate_arn`.
 - **Service:** an ECS cluster and a service running one Fargate task. The task is in a public subnet, and its security group only lets the load balancer in. There is no NAT gateway, which keeps the cost down.
 - **Database storage:** EFS mounted at `/pb/pb_data`.
 - **Images, passwords and logs:** three ECR repositories, the passwords in SSM Parameter Store, and CloudWatch Logs.
@@ -395,7 +398,7 @@ terraform output backend_config                 # 2. paste this into ../backend.
 # 4a. Create the ECR repositories first
 cd ..
 terraform init -backend-config=backend.hcl
-terraform plan -target=module.ecr -out=tfplan   # read it
+terraform plan -target=module.app.module.ecr -out=tfplan   # read it
 terraform apply tfplan
 export REGISTRY=$(terraform output -raw registry_url) TAG=latest
 
@@ -409,7 +412,14 @@ cd infrastructure/aws
 terraform plan -out=tfplan                      # read it
 terraform apply tfplan
 
-# 5. Open the app
+# 5. Publish the frontend to S3 + CloudFront (from the repository root)
+FRONTEND_DEPLOY=$(terraform output -raw frontend_deploy_command)
+cd ../..
+npm ci && npm run build
+eval "$FRONTEND_DEPLOY"
+cd infrastructure/aws
+
+# 6. Open the app
 terraform output app_url
 terraform output -raw pocketbase_admin_password
 ```
